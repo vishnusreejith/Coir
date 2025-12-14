@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eco-Shield: Disaster-Defying Builds</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom Animations */
+        @keyframes rain {
+            0% { transform: translateY(-10px); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(100vh); opacity: 0; }
+        }
+        
+        @keyframes hammer-swing {
+            0% { transform: rotate(0deg); }
+            50% { transform: rotate(-45deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        @keyframes flash-red {
+            0% { background-color: transparent; }
+            50% { background-color: rgba(220, 38, 38, 0.3); }
+            100% { background-color: transparent; }
+        }
+
+        .rain-drop {
+            position: absolute;
+            background: #60A5FA;
+            width: 2px;
+            height: 10px;
+            border-radius: 2px;
+            opacity: 0;
+        }
+
+        .clip-slope {
+            clip-path: polygon(0 100%, 100% 100%, 100% 0);
+        }
+
+        /* Brick Breaking Parts */
+        .fragment {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        /* Debris Particles */
+        .debris {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background-color: #94a3b8;
+            border-radius: 50%;
+            opacity: 0;
+            transition: all 0.5s ease-out;
+        }
+
+        /* Standard Brick Shatter State */
+        .broken .f1 { transform: translate(-35px, 15px) rotate(-25deg); opacity: 0.8; }
+        .broken .f2 { transform: translate(35px, 15px) rotate(25deg); opacity: 0.8; }
+        
+        /* Flying Debris Animation Positions */
+        .broken .d1 { transform: translate(-40px, -30px); opacity: 0; }
+        .broken .d2 { transform: translate(40px, -30px); opacity: 0; }
+        .broken .d3 { transform: translate(-20px, -50px); opacity: 0; }
+        .broken .d4 { transform: translate(20px, -50px); opacity: 0; }
+
+        /* Soil Erosion Animation */
+        .soil-base {
+            transition: height 3s ease-in-out, background-color 3s;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-emerald-900 text-white p-4 shadow-lg sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <i data-lucide="shield-check" class="text-emerald-400 w-8 h-8"></i>
+                <div>
+                    <h1 class="text-xl font-bold leading-tight">Eco-Shield</h1>
+                    <p class="text-xs text-emerald-300">Disaster-Defying Bio-Composites</p>
+                </div>
+            </div>
+            <!-- Mobile Menu Toggle -->
+            <button onclick="toggleMenu()" class="md:hidden">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+            <!-- Desktop Nav -->
+            <nav class="hidden md:flex gap-6 text-sm font-medium">
+                <button onclick="switchTab('impact')" class="nav-btn hover:text-emerald-300 transition" id="nav-impact">Impact Calculator</button>
+                <button onclick="switchTab('break')" class="nav-btn hover:text-emerald-300 transition" id="nav-break">Stress Test</button>
+                <button onclick="switchTab('erosion')" class="nav-btn hover:text-emerald-300 transition" id="nav-erosion">Erosion Sim</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Mobile Nav (Hidden by default) -->
+    <div id="mobile-menu" class="hidden bg-emerald-800 text-white p-4 md:hidden flex flex-col gap-3 shadow-inner">
+        <button onclick="switchTab('impact'); toggleMenu()" class="text-left py-2 border-b border-emerald-700">Impact Calculator</button>
+        <button onclick="switchTab('break'); toggleMenu()" class="text-left py-2 border-b border-emerald-700">Stress Test (Breaking)</button>
+        <button onclick="switchTab('erosion'); toggleMenu()" class="text-left py-2">Erosion Simulation</button>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-grow p-4 md:p-8 max-w-5xl mx-auto w-full">
+
+        <!-- IMPACT CALCULATOR SECTION -->
+        <section id="tab-impact" class="space-y-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                <h2 class="text-2xl font-bold mb-4 flex items-center gap-2">
+                    <i data-lucide="calculator" class="text-emerald-600"></i> Project Feasibility Estimator
+                </h2>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Inputs -->
+                    <div class="space-y-6">
+                        <div>
+                            <label class="flex justify-between text-sm font-semibold text-slate-600 mb-2">
+                                Wall Length <span class="text-emerald-600" id="val-len">10 m</span>
+                            </label>
+                            <input type="range" min="1" max="50" value="10" step="0.5" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600" oninput="updateCalc(this.value, 'len')">
+                        </div>
+                        <div>
+                            <label class="flex justify-between text-sm font-semibold text-slate-600 mb-2">
+                                Wall Height <span class="text-emerald-600" id="val-hyt">2 m</span>
+                            </label>
+                            <input type="range" min="0.5" max="5" value="2" step="0.1" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600" oninput="updateCalc(this.value, 'hyt')">
+                        </div>
+                        <div>
+                            <label class="flex justify-between text-sm font-semibold text-slate-600 mb-2">
+                                Wall Thickness <span class="text-emerald-600" id="val-thk">0.3 m</span>
+                            </label>
+                            <input type="range" min="0.1" max="1" value="0.3" step="0.05" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600" oninput="updateCalc(this.value, 'thk')">
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-lg text-xs text-blue-800 flex gap-2">
+                            <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+                            Calculations based on 1:3:0.5 mix ratio. Standard concrete cost: ₹6,000/m³. Eco-Shield cost: ₹4,500/m³.
+                        </div>
+                    </div>
+
+                    <!-- Outputs -->
+                    <div class="grid grid-cols-1 gap-4 content-start">
+                        <div class="bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-lg">
+                            <div class="text-xs text-slate-500 uppercase font-bold tracking-wider">Cost Savings</div>
+                            <div class="text-3xl font-bold text-emerald-700" id="res-savings">₹9,000</div>
+                            <div class="text-xs text-emerald-600 mt-1">vs. Standard Concrete</div>
+                        </div>
+                        <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg">
+                            <div class="text-xs text-slate-500 uppercase font-bold tracking-wider">Waste Diverted</div>
+                            <div class="text-3xl font-bold text-amber-700" id="res-waste">200 kg</div>
+                            <div class="text-xs text-amber-600 mt-1">Coconut Husk Fiber</div>
+                        </div>
+                        <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg">
+                            <div class="text-xs text-slate-500 uppercase font-bold tracking-wider">Equivalent Coconuts</div>
+                            <div class="text-3xl font-bold text-blue-700" id="res-coconuts">1,333</div>
+                            <div class="text-xs text-blue-600 mt-1">Husks kept out of landfills</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BREAKING/STRESS TEST SECTION -->
+        <section id="tab-break" class="hidden space-y-6">
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Standard Brick -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col items-center text-center group" id="card-std">
+                    <h3 class="font-bold text-red-600 mb-2">Standard Concrete</h3>
+                    <p class="text-xs text-slate-500 mb-6">High Strength, But Brittle</p>
+                    
+                    <div class="relative w-48 h-48 bg-slate-100 rounded-lg flex items-end justify-center mb-6 overflow-hidden border-b-4 border-slate-300">
+                        <div id="hammer-1" class="absolute top-0 right-0 w-24 h-24 origin-bottom-right transition-transform duration-200 z-10" style="transform: rotate(45deg);">
+                            <div class="w-2 h-20 bg-amber-700 mx-auto"></div>
+                            <div class="w-12 h-8 bg-slate-600 -mt-2 mx-auto rounded"></div>
+                        </div>
+                        <div id="brick-std" class="relative w-32 h-16 mb-4">
+                            <svg id="crack-lines" class="absolute inset-0 w-full h-full z-20 opacity-0" viewBox="0 0 100 50">
+                                <path d="M50,0 L40,25 L60,35 L45,50" stroke="#475569" stroke-width="2" fill="none"/>
+                            </svg>
+                            <div class="f1 absolute w-16 h-16 bg-slate-400 left-0 top-0 fragment border-r border-slate-300"></div>
+                            <div class="f2 absolute w-16 h-16 bg-slate-400 right-0 top-0 fragment border-l border-slate-300"></div>
+                            <div class="debris d1 left-10 top-5"></div>
+                            <div class="debris d2 right-10 top-5"></div>
+                            <div class="debris d3 left-12 top-2"></div>
+                            <div class="debris d4 right-12 top-2"></div>
+                        </div>
+                        <div id="msg-std" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 font-black text-red-600 text-3xl uppercase opacity-0 transition-opacity rotate-12 z-30 drop-shadow-md">
+                            SHATTER!
+                        </div>
+                    </div>
+
+                    <button onclick="runBreakTest('std')" class="bg-slate-800 text-white px-6 py-2 rounded-full hover:bg-slate-700 transition flex items-center gap-2">
+                        <i data-lucide="hammer"></i> Strike Brick
+                    </button>
+                    <p class="mt-4 text-sm text-slate-600 text-left bg-red-50 p-3 rounded border border-red-100">
+                        <span class="font-bold text-red-600">Behavior:</span> <span class="italic">"Explosive Failure."</span> Like dropping a glass cup. It holds weight well, but any shock causes it to fly apart instantly.
+                    </p>
+                </div>
+
+                <!-- Eco-Shield Brick -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col items-center text-center">
+                    <h3 class="font-bold text-emerald-600 mb-2">Eco-Shield Composite</h3>
+                    <p class="text-xs text-slate-500 mb-6">Fiber-Reinforced Ductility</p>
+                    
+                    <div class="relative w-48 h-48 bg-slate-100 rounded-lg flex items-end justify-center mb-6 overflow-hidden border-b-4 border-slate-300">
+                        <div id="hammer-2" class="absolute top-0 right-0 w-24 h-24 origin-bottom-right transition-transform duration-200 z-10" style="transform: rotate(45deg);">
+                            <div class="w-2 h-20 bg-amber-700 mx-auto"></div>
+                            <div class="w-12 h-8 bg-slate-600 -mt-2 mx-auto rounded"></div>
+                        </div>
+                        <div id="brick-eco" class="w-32 h-16 bg-[#8B5A2B] mb-4 relative transition-all duration-300 flex items-center justify-center overflow-hidden">
+                             <div class="absolute inset-0 opacity-20 bg-[url('https://www.transparenttextures.com/patterns/fibers.png')]"></div>
+                             <svg id="cracks-eco" class="absolute w-full h-full opacity-0 transition-opacity duration-300" viewBox="0 0 100 50">
+                                 <path d="M10,25 L30,30 L50,20 L70,35 L90,25" fill="none" stroke="black" stroke-width="0.5" />
+                                 <path d="M20,10 L35,25 L20,40" fill="none" stroke="black" stroke-width="0.5" />
+                                 <path d="M80,10 L65,25 L80,40" fill="none" stroke="black" stroke-width="0.5" />
+                             </svg>
+                        </div>
+                         <div id="msg-eco" class="absolute inset-0 flex items-center justify-center font-black text-emerald-600 text-xl uppercase opacity-0 transition-opacity transform -rotate-6 bg-white/80 backdrop-blur-sm h-min my-auto">Held Together</div>
+                    </div>
+
+                    <button onclick="runBreakTest('eco')" class="bg-emerald-600 text-white px-6 py-2 rounded-full hover:bg-emerald-500 transition flex items-center gap-2">
+                        <i data-lucide="hammer"></i> Strike Brick
+                    </button>
+                    <p class="mt-4 text-sm text-slate-600 text-left bg-emerald-50 p-3 rounded border border-emerald-100">
+                        <span class="font-bold text-emerald-600">Behavior:</span> <span class="italic">"Controlled Damage."</span> Like a car bumper. It cracks, but the fibers inside act like a net, holding the pieces together.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- EROSION SIMULATION SECTION (REVISED) -->
+        <section id="tab-erosion" class="hidden space-y-6">
+             <div class="grid md:grid-cols-2 gap-6">
+                <!-- Standard Wall Sim -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden relative">
+                    <div class="p-4 border-b border-slate-100">
+                        <h3 class="font-bold text-red-600">Smooth Concrete</h3>
+                        <p class="text-xs text-slate-500">Low Friction = <span class="font-bold text-red-600">High Velocity Flow</span></p>
+                    </div>
+                    
+                    <div class="relative h-64 bg-slate-200 overflow-hidden">
+                        <!-- Wall Structure -->
+                        <div class="absolute bottom-8 right-0 w-1/3 h-2/3 bg-slate-400 clip-slope z-10"></div>
+                        
+                        <!-- Soil Foundation (ANIMATED) -->
+                        <div id="soil-std" class="soil-base absolute bottom-0 left-0 w-full h-8 bg-[#5D4037] border-t border-[#3E2723] z-20 flex items-center justify-center overflow-hidden">
+                            <span class="text-[10px] text-white/50 font-bold uppercase tracking-widest">Soil Base</span>
+                        </div>
+
+                        <!-- Velocity Indicator -->
+                        <div class="absolute top-4 right-4 bg-white/90 p-2 rounded shadow text-xs font-bold text-red-600 z-30">
+                            Runoff Speed: High 
+                            <div class="w-16 h-1 bg-red-200 mt-1 rounded-full overflow-hidden">
+                                <div class="h-full bg-red-600 w-[90%]"></div>
+                            </div>
+                        </div>
+
+                        <!-- Rain Container -->
+                        <div id="rain-std-container" class="absolute inset-0 pointer-events-none z-0"></div>
+                    </div>
+                    
+                    <div class="p-4 bg-red-50 text-sm">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-bold text-red-800">Result: Scouring</span>
+                            <span id="status-std" class="text-slate-500 italic">Waiting...</span>
+                        </div>
+                        <p class="text-xs text-red-700 leading-tight">Fast-moving water strips the foundation soil away.</p>
+                    </div>
+                </div>
+
+                <!-- Eco-Shield Sim -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden relative">
+                    <div class="p-4 border-b border-slate-100">
+                        <h3 class="font-bold text-emerald-600">Textured Eco-Shield</h3>
+                        <p class="text-xs text-slate-500">High Roughness = <span class="font-bold text-emerald-600">Energy Dissipation</span></p>
+                    </div>
+
+                    <div class="relative h-64 bg-emerald-50 overflow-hidden">
+                        <!-- Wall Structure -->
+                        <div class="absolute bottom-8 right-0 w-1/3 h-2/3 bg-[#8B5A2B] clip-slope z-10 flex items-end justify-center">
+                            <div class="w-full h-full opacity-30 bg-[url('https://www.transparenttextures.com/patterns/fibers.png')]"></div>
+                        </div>
+
+                        <!-- Soil Foundation (ANIMATED - STAYS) -->
+                        <div id="soil-eco" class="soil-base absolute bottom-0 left-0 w-full h-8 bg-[#5D4037] border-t border-[#3E2723] z-20 flex items-center justify-center overflow-hidden">
+                            <span class="text-[10px] text-white/50 font-bold uppercase tracking-widest">Soil Base</span>
+                        </div>
+
+                        <!-- Velocity Indicator -->
+                        <div class="absolute top-4 right-4 bg-white/90 p-2 rounded shadow text-xs font-bold text-emerald-600 z-30">
+                            Runoff Speed: Low
+                            <div class="w-16 h-1 bg-emerald-200 mt-1 rounded-full overflow-hidden">
+                                <div class="h-full bg-emerald-500 w-[30%]"></div>
+                            </div>
+                        </div>
+
+                        <!-- Rain Container -->
+                        <div id="rain-eco-container" class="absolute inset-0 pointer-events-none z-0"></div>
+                    </div>
+
+                    <div class="p-4 bg-emerald-50 text-sm">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-bold text-emerald-800">Result: Protected</span>
+                            <span id="status-eco" class="text-slate-500 italic">Waiting...</span>
+                        </div>
+                        <p class="text-xs text-emerald-700 leading-tight">Rough fibers slow the water, preventing soil loss.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 text-slate-200 p-4 rounded-xl text-sm flex gap-4 items-start">
+                <i data-lucide="waves" class="w-6 h-6 text-blue-400 shrink-0 mt-1"></i>
+                <div>
+                    <h4 class="font-bold text-white mb-1">The Science of Scour</h4>
+                    <p class="leading-relaxed opacity-90">
+                        Erosion is proportional to the <strong>velocity squared ($V^2$)</strong> of water. 
+                        Smooth concrete accelerates water. The Coir-Composite increases <span class="text-blue-300 font-semibold">hydraulic roughness</span> (Manning's <em>n</em>), acting like a brake on the water flow. This protects the critical soil foundation from washing away.
+                    </p>
+                </div>
+            </div>
+
+            <button onclick="startRain()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl shadow hover:bg-blue-500 transition flex items-center justify-center gap-2">
+                <i data-lucide="cloud-rain"></i> Start Rain Simulation
+            </button>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-800 text-slate-400 py-6 mt-auto">
+        <div class="max-w-5xl mx-auto px-4 text-center">
+            <p class="text-sm">Team Eco-Shield • College of Climate Change and Environmental Science</p>
+            <p class="text-xs mt-2">Kerala Agricultural University, Thrissur</p>
+            <div class="mt-4 text-xs opacity-50">Note: Simulation data based on initial material testing (1:3:0.5 ratio) and literature review.</div>
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+
+        function switchTab(tabId) {
+            document.querySelectorAll('section').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('text-emerald-400', 'border-b-2', 'border-emerald-400'));
+            const activeBtn = document.getElementById('nav-' + tabId);
+            if(activeBtn) activeBtn.classList.add('text-emerald-400', 'border-b-2', 'border-emerald-400');
+        }
+
+        function toggleMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        function updateCalc(val, type) {
+            document.getElementById(`val-${type}`).innerText = val + ' m';
+            const l = parseFloat(document.getElementById('val-len').innerText);
+            const h = parseFloat(document.getElementById('val-hyt').innerText);
+            const t = parseFloat(document.getElementById('val-thk').innerText);
+            const volume = l * h * t;
+            const savingsTotal = Math.round(volume * (6000 - 4500));
+            const coirKg = Math.round(volume * (1/4.5) * 150);
+            const coconuts = Math.round(coirKg / 0.15);
+            document.getElementById('res-savings').innerText = "₹" + savingsTotal.toLocaleString();
+            document.getElementById('res-waste').innerText = coirKg.toLocaleString() + " kg";
+            document.getElementById('res-coconuts').innerText = coconuts.toLocaleString();
+        }
+
+        function runBreakTest(type) {
+            const hammer = document.getElementById(type === 'std' ? 'hammer-1' : 'hammer-2');
+            if(type === 'std') {
+                const brick = document.getElementById('brick-std');
+                const card = document.getElementById('card-std');
+                brick.classList.remove('broken');
+                document.getElementById('crack-lines').style.opacity = '0';
+                document.getElementById('msg-std').style.opacity = '0';
+                card.style.animation = 'none';
+                brick.querySelectorAll('.fragment').forEach(f => { f.style.transform = 'none'; f.style.opacity = '1'; });
+                brick.querySelectorAll('.debris').forEach(d => { d.style.transform = 'none'; d.style.opacity = '0'; });
+            } else {
+                document.getElementById('brick-eco').style.transform = 'scale(1)';
+                document.getElementById('cracks-eco').style.opacity = '0';
+                document.getElementById('msg-eco').style.opacity = '0';
+            }
+
+            hammer.style.transform = 'rotate(-45deg)';
+            setTimeout(() => {
+                hammer.style.transform = 'rotate(45deg)'; 
+                setTimeout(() => {
+                    if(type === 'std') {
+                        document.getElementById('card-std').style.animation = 'flash-red 0.3s ease-out';
+                        document.getElementById('crack-lines').style.opacity = '1';
+                        setTimeout(() => {
+                            document.getElementById('brick-std').classList.add('broken');
+                            document.getElementById('msg-std').style.opacity = '1';
+                        }, 50);
+                    } else {
+                        const b = document.getElementById('brick-eco');
+                        b.style.transform = 'scale(1, 0.9)'; 
+                        document.getElementById('cracks-eco').style.opacity = '0.8';
+                        document.getElementById('msg-eco').style.opacity = '1';
+                        b.style.animation = 'shake 0.5s';
+                        setTimeout(() => b.style.animation = '', 500);
+                    }
+                }, 150);
+            }, 300);
+        }
+
+        let rainInterval;
+        function startRain() {
+            if(rainInterval) clearInterval(rainInterval);
+            
+            // RESET SOIL
+            document.getElementById('soil-std').style.height = '2rem'; // 2rem is the starting height (h-8)
+            document.getElementById('soil-std').style.backgroundColor = '#5D4037';
+            document.getElementById('status-std').innerText = "Raining...";
+            
+            document.getElementById('soil-eco').style.height = '2rem';
+            document.getElementById('soil-eco').style.backgroundColor = '#5D4037';
+            document.getElementById('status-eco').innerText = "Raining...";
+
+            const stdContainer = document.getElementById('rain-std-container');
+            const ecoContainer = document.getElementById('rain-eco-container');
+            stdContainer.innerHTML = '';
+            ecoContainer.innerHTML = '';
+
+            let drops = 0;
+            rainInterval = setInterval(() => {
+                if(drops > 100) {
+                    clearInterval(rainInterval);
+                    finishRain();
+                    return;
+                }
+                // More drops for fast rain to look intense
+                createDrop(stdContainer, 'fast'); 
+                createDrop(stdContainer, 'fast');
+                
+                // Fewer drops for slow rain
+                createDrop(ecoContainer, 'slow');
+                drops++;
+            }, 40);
+        }
+
+        function createDrop(container, speed) {
+            const drop = document.createElement('div');
+            drop.classList.add('rain-drop');
+            drop.style.left = Math.random() * 100 + '%';
+            drop.style.top = '-10px';
+            const duration = speed === 'fast' ? 0.4 : 1.2; 
+            drop.style.animation = `rain ${duration}s linear`;
+            // Fast rain is angled slightly to look more aggressive
+            if(speed === 'fast') drop.style.transform = 'rotate(15deg)';
+            
+            container.appendChild(drop);
+            setTimeout(() => drop.remove(), duration * 1000);
+        }
+
+        function finishRain() {
+            // ERODE STANDARD SOIL
+            const soilStd = document.getElementById('soil-std');
+            soilStd.style.height = "5px"; // Collapses
+            soilStd.style.backgroundColor = "#8D6E63"; // Washed out color
+            document.getElementById('status-std').innerHTML = "<span class='text-red-600 font-bold'>Failed: Foundation Scoured</span>";
+
+            // PRESERVE ECO SOIL
+            const soilEco = document.getElementById('soil-eco');
+            soilEco.style.height = "28px"; // Lost a tiny bit but mostly intact
+            document.getElementById('status-eco').innerHTML = "<span class='text-emerald-600 font-bold'>Success: Foundation Intact</span>";
+        }
+
+        updateCalc(10, 'len');
+        switchTab('impact');
+    </script>
+</body>
+</html>
